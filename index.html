@@ -2,7 +2,14 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d2b4f">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ámbar">
 <title>Crónicas de Ámbar</title>
 <meta name="claude:search" content="Juego infantil de aventuras con criaturas elementales originales que se controla con la webcam y la voz. Lanza la Magibola con un gesto, da órdenes de ataque hablando, esquiva moviéndote, aprende tipos y cuidados y gana ocho medallas, o juega batallas de 2 o 3 jugadores. Estilo colorido de dibujos animados.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -101,6 +108,12 @@ h2{font-size:clamp(28px,3.5vw,40px);line-height:1.05;margin:0}
 .h-duck .fig{animation:dck .8s ease-in-out infinite alternate;transform-origin:50% 95%}
 @keyframes dck{to{transform:scaleY(.6)}}
 .pulse-on{animation:pon 1.1s ease-in-out infinite}
+#vq{position:fixed;inset:0;display:grid;place-items:center;background:#0006;z-index:60;padding:12px}
+#vq .pbox{text-align:center;max-width:960px}
+#vq .vopt{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:150px;font-size:24px}
+#vq .vopt.num{min-width:110px;font-size:54px;padding:14px 26px}
+#vq .vic{width:64px;height:64px;display:block}#vq .vic svg{width:100%;height:100%}
+.vhint{font-size:18px;opacity:.8;margin:8px 0 0}
 @keyframes pon{50%{box-shadow:0 0 0 10px #ffc83d88,0 0 30px #ffc83d}}
 .h-brush .ra{animation:brs .4s infinite alternate}
 @keyframes brs{from{transform:rotate(-70deg)}to{transform:rotate(-120deg)}}
@@ -166,6 +179,34 @@ h2{font-size:clamp(28px,3.5vw,40px);line-height:1.05;margin:0}
 .help li{margin:4px 0}
 .help code{background:#eef;border-radius:6px;padding:0 6px}
 @media(max-width:700px){.hud{padding-right:12px;padding-bottom:150px}.mv{min-width:110px;font-size:20px}#heard{display:none}}
+#opts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#bOpt{display:none;padding:4px 12px}
+.chip.gold{background:var(--gold);color:var(--navy)}
+#bar{padding-top:max(6px,env(safe-area-inset-top));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+@media(max-width:820px),(max-height:520px){
+ #bar{flex-wrap:nowrap;position:relative;padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px}
+ #bar .logo{font-size:19px;white-space:nowrap}
+ #bOpt{display:inline-flex;align-items:center}
+ #opts{display:none;position:absolute;top:100%;right:8px;left:8px;background:var(--navy);padding:12px;border-radius:0 0 20px 20px;box-shadow:0 12px 30px #0006;justify-content:center;z-index:50}
+ #bar.open #opts{display:flex}
+ #heard{display:none}
+ button.big{font-size:22px;padding:10px 22px;min-height:58px}
+ .page{padding:12px 10px 110px;gap:12px}
+ .panel{padding:12px 14px}
+ h1{font-size:clamp(30px,9vw,52px)}
+ .tile{min-height:96px;font-size:18px;padding:10px}
+ #prompt .pbox,#vq .pbox{padding:12px 14px 16px}
+ #vq .vopt{min-width:120px;font-size:20px}#vq .vopt.num{min-width:72px;font-size:42px;padding:10px 16px}
+}
+@media(max-width:820px),(max-height:520px){
+ .hud{padding:6px 108px 8px 8px!important;min-height:64px;gap:6px}
+ .hud .who{font-size:17px}
+ #camBox:not(.big){width:96px!important;height:72px!important;right:6px;bottom:6px}
+ .arena{min-height:200px}
+}
+@media(max-width:520px){
+ .page>.row>button.big{flex:1 1 100%;max-width:420px}
+}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 body:has(#arena) #sub{display:none}
 .arena.d3 .msg{top:auto;bottom:14px}
@@ -186,6 +227,9 @@ button.act svg{width:48px;height:48px}
   <div id="bar">
     <span class="logo" id="home">Crónicas de <b>Ámbar</b></span>
     <span id="heard"></span>
+    <button class="chip gold" id="bInst" hidden>Instalar</button>
+    <button class="chip" id="bOpt" aria-label="Opciones" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+    <div id="opts">
     <button class="chip" id="bMic">Micro: no</button>
     <button class="chip" id="bCam">Cámara: no</button>
     <button class="chip on" id="bTts">Voz del juego: sí</button>
@@ -193,6 +237,7 @@ button.act svg{width:48px;height:48px}
     <button class="chip on" id="b3d">3D: sí</button>
     <select id="sens" aria-label="Sensibilidad de la cámara"><option value="0.7">Sensibilidad baja</option><option value="1" selected>Sensibilidad media</option><option value="1.5">Sensibilidad alta</option></select>
     <select id="diff" aria-label="Dificultad"><option value="peque">Dificultad: peque</option><option value="normal">Dificultad: normal</option></select>
+    </div>
   </div>
   <div id="screen"></div>
 </div>
@@ -215,7 +260,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
 /* cancelación de flujos al cambiar de pantalla */
 const ABORT=new Error('abort');
 let RUN={id:0};
-function newRun(){if(RUN.rej)RUN.rej(ABORT);let rej;const p=new Promise((_,r)=>rej=r);p.catch(()=>{});RUN={id:RUN.id+1,abort:p,rej};try{PQLOCK=false}catch(e){}hidePrompt();Voice.handler=null;Cam.listeners.clear();try{Body.listeners.clear();Body.join=null;Body.onJoin=null;$('#camBox').classList.remove('big');if(S3.r)S3.dispose()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
+function newRun(){if(RUN.rej)RUN.rej(ABORT);let rej;const p=new Promise((_,r)=>rej=r);p.catch(()=>{});RUN={id:RUN.id+1,abort:p,rej};try{PQLOCK=false;vqClose()}catch(e){}hidePrompt();Voice.handler=null;Cam.listeners.clear();try{Body.listeners.clear();Body.join=null;Body.onJoin=null;$('#camBox').classList.remove('big');if(S3.r)S3.dispose()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
 const W=p=>Promise.race([p,RUN.abort]);
 const sleep=ms=>W(new Promise(r=>setTimeout(r,ms)));
 addEventListener('unhandledrejection',e=>{if(e.reason===ABORT)e.preventDefault()});
@@ -285,7 +330,10 @@ Voice.start=function(){
   if(!Voice.seen.has(key))Voice.seen.set(key,(TTS.speaking||Date.now()<TTS.until)?'tts':'ok');
   const alts=[...res].map(a=>norm(a.transcript));heard(alts[0]);
   if(Voice.used.has(key)||Voice.seen.get(key)==='tts')continue;
-  if(Voice.handler&&Voice.handler(alts.join(' | '),res.isFinal))Voice.used.add(key)}};
+  Voice.lastRaw=res[0].transcript;const tx=alts.join(' | ');
+  if(MODE!=='menu'&&!VQ.busy&&match(tx,[['x','salir','salte','salimos','menu principal']])){Voice.used.add(key);vExit();continue}
+  if(Voice.handler&&Voice.handler(tx,res.isFinal)){Voice.used.add(key);continue}
+  if(res.isFinal&&vClick(tx))Voice.used.add(key)}};
  r.onend=()=>{if(Voice.on){Voice.sess++;try{r.start()}catch(e){}}micUI()};
  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){Voice.on=false;toast('El navegador no deja usar el micrófono. Revisa el permiso.',5000);micUI()}};
  Voice.rec=r;Voice.on=true;Voice.sess++;try{r.start()}catch(e){}micUI()};
@@ -596,13 +644,15 @@ const anim=(el,kf,o)=>W(Promise.race([el.animate(kf,o).finished.catch(()=>{}),ne
 
 /* ============ PANTALLA: inicio ============ */
 function title(){
+ MODE='menu';
  scr.innerHTML=`<div class="page"><div style="height:2vh"></div><h1>Crónicas de Ámbar</h1>
  <div class="row" style="gap:0">${['chispin','gotin','brotito','zumbi','plumin'].map(id=>`<div class="monbox bob" style="width:min(17vw,150px);aspect-ratio:1">${monSVG(id)}</div>`).join('')}</div>
  <div class="row"><button class="big pri" id="tStory">Modo historia</button><button class="big gold" id="tVs">Batalla (hasta 4)</button><button class="big" id="tFam" style="background:#2fc46b;color:#fff">Juegos en familia</button></div>
  <div class="row"><button id="tAv">Activar cámara y micro</button><button id="tSnd">Probar sonido</button><button id="tDex">Bestiario</button><button id="tHelp">Cómo se juega</button><button class="gold" id="tDes">Mis diseños</button><button id="tSync">Pasar a otro dispositivo</button></div>
  <div class="panel" style="max-width:640px;text-align:center;font-size:17px">Mueve el cuerpo para lanzar la Magibola y esquivar. Di <b>¡ataca!</b>, <b>¡defiende!</b> o <b>¡atrápalo!</b>. Cada jugador levanta la mano para tener su color. Mejor en Chrome o Edge, con la cámara viéndote de cuerpo entero.</div></div>`;
- $('#tStory').onclick=()=>go(storyStart);$('#tVs').onclick=()=>go(vsSetup);$('#tDex').onclick=()=>go(dex);$('#tHelp').onclick=()=>go(help);$('#tDes').onclick=()=>go(designs);$('#tSync').onclick=()=>go(transfer);$('#tFam').onclick=()=>go(family);$('#tSnd').onclick=()=>soundTest();
- $('#tAv').onclick=()=>{if(!window.isSecureContext||!navigator.mediaDevices){ask('No hay permiso','Abierto así, el navegador no deja usar la cámara ni el micrófono. Abre el juego desde una dirección https (por ejemplo GitHub Pages) o con doble clic en Chrome en un ordenador. Mientras, puedes jugar con los botones.',['Entendido']);return}if(!Cam.on)Cam.start().then(()=>{if(Cam.on)Body.start()});else Body.start();if(!Voice.on)Voice.start()};
+ $('#tStory').onclick=()=>go(storyStart);$('#tVs').onclick=()=>go(Voice.on?vsVoice:vsSetup);$('#tDex').onclick=()=>go(dex);$('#tHelp').onclick=()=>go(help);$('#tDes').onclick=()=>go(designs);$('#tSync').onclick=()=>go(transfer);$('#tFam').onclick=()=>go(Voice.on?famVoice:family);$('#tSnd').onclick=()=>soundTest();
+ $('#tAv').onclick=()=>{if(!window.isSecureContext||!navigator.mediaDevices){ask('No hay permiso','Abierto así, el navegador no deja usar la cámara ni el micrófono. Abre el juego desde una dirección https (por ejemplo GitHub Pages) o con doble clic en Chrome en un ordenador. Mientras, puedes jugar con los botones.',['Entendido']);return}if(!Cam.on)Cam.start().then(()=>{if(Cam.on)Body.start()});else Body.start();if(!Voice.on){Voice.start();titleVoice()}};
+ titleVoice();
 }
 
 function help(){
@@ -669,6 +719,7 @@ const INTRO={
 const CARE_TIPS=['Igual que una mascota, los Terramon necesitan comida, agua, limpieza y mucho cariño.','No hay que darles comida de más. Cuando están llenos, ¡a jugar!','Después de jugar y de luchar, hay que descansar.','Un Terramon limpio y feliz lucha mejor.','A los Terramon se les trata con cariño: nada de tirarles de la cola.','Moverse y saltar nos hace fuertes, ¡a ti y a tu Terramon!','Lavarse las manos después de jugar con animales es muy importante.'];
 
 function storyStart(){
+ MODE='story';
  const cards=PRF.list.map(pr=>{const sv=store('ae_save_'+pr.id);return {pr,sv}}).filter(x=>x.sv);
  scr.innerHTML=`<div class="page"><h1>¿Quién juega?</h1>
  <div class="teamrow">${cards.map(({pr,sv})=>`<div class="tm" style="width:190px" data-id="${pr.id}"><div class="mb monbox" style="width:130px;height:130px">${sv.team[0]?monSVG(sv.team[0].id):ORB}</div><b style="font-size:24px">${esc(pr.name)}</b><div class="badges" style="gap:3px">${TOWNS.map((t,i)=>`<div class="badge ${sv.badges.includes(i)?'':'off'}" style="width:18px;height:18px;border-width:2px;background:${TYPES[t.gym].c}"></div>`).join('')}</div><button class="chip" data-del="${pr.id}" style="background:#eee;color:#1d2b4f;margin-top:6px;min-height:36px">Borrar</button></div>`).join('')}
@@ -678,7 +729,8 @@ function storyStart(){
  scr.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>go(async()=>{const id=b.dataset.del,pr=PRF.list.find(x=>x.id===id);
   if(await ask(`¿Borrar a ${pr.name}?`,'Se borrará su aventura, su equipo y sus medallas de este dispositivo.',['Sí, borrar','No'])===0){PRF.list=PRF.list.filter(x=>x.id!==id);if(PRF.cur===id){PRF.cur=null;P=null}saveProfiles();try{localStorage.removeItem('ae_save_'+id)}catch(e){}}go(storyStart)}));
  $('#pNew').onclick=()=>go(newPlayer);
- if(!cards.length)go(newPlayer);
+ if(!cards.length){go(newPlayer);return}
+ if(Voice.on)say('¿Quién juega? '+cards.map(c=>c.pr.name).join(', ')+', o di: nuevo jugador.');
 }
 async function chooseStarter(){
  const ids=['chispin','gotin','brotito'];
@@ -993,6 +1045,7 @@ async function showScores(pl,sc,title){
 /* --- Juegos en familia (fuera de la historia) --- */
 const FAM={n:2,names:['Rojo','Azul','Verde','Amarillo'],mons:['chispin','gotin','brotito','zumbi']};
 function family(){
+ MODE='fam';
  const cute=['chispin','gotin','brotito','zumbi','plumin','copito','pelusin','rabito','burbujo','nubin','brisi','rayito'];
  scr.innerHTML=`<div class="page"><h1>Juegos en familia</h1><div class="panel wrap" style="max-width:900px;display:flex;flex-direction:column;gap:14px">
  <div class="row" style="justify-content:flex-start"><b style="width:140px">Jugadores</b>${[1,2,3,4].map(k=>`<button data-n="${k}" class="${FAM.n===k?'pri':''}" style="min-width:64px;font-size:24px">${k}</button>`).join('')}</div>
@@ -1010,7 +1063,7 @@ async function familyPlay(k){
  const pl=[0,1,2,3].slice(0,FAM.n).map(i=>({name:FAM.names[i],color:PCOL[i],slot:i,mon:FAM.mons[i]}));
  await joinPlayers(pl.map(p=>p.slot),pl.map(p=>p.name));
  while(true){const sc=await playGame(k,pl);const r=await showScores(pl,sc,GAMES.find(g=>g.k===k).n);if(r!=='again')break}
- go(family);
+ go(Voice.on?famChoose:family);
 }
 
 /* --- Entrenar en la historia: mismos juegos, 1 jugador, da experiencia --- */
@@ -1517,6 +1570,7 @@ function champion(){
 const VS={mode:'todos',n:2,size:1,names:['Rojo','Azul','Verde','Amarillo'],cpu:[false,false,false,false]};
 const BOSSES=['llamaron','oleajon','ramazon','voltarro','penascon','vendaval','escarchon','peluchon'];
 function vsSetup(){
+ MODE='vs';
  const coop=VS.mode==='coop',n=VS.n;
  scr.innerHTML=`<div class="page"><h1>Batalla</h1><div class="panel wrap" style="max-width:780px;display:flex;flex-direction:column;gap:14px">
  <div class="row" style="justify-content:flex-start"><b style="width:150px">Modo</b><button id="mT" class="${!coop?'pri':''}">Todos contra todos</button><button id="mC" class="${coop?'pri':''}">Juntos contra el ordenador</button></div>
@@ -1551,7 +1605,7 @@ async function vsPick(){
     scr.querySelectorAll('.tile').forEach(b=>b.onclick=()=>toggle(pool().find(o=>o.key===b.dataset.k)))};
    const toggle=o=>{const pl=pool(),need=Math.min(VS.size,pl.length);const k=sel.findIndex(x=>x.key===o.key);if(k>=0)sel.splice(k,1);else{sel.push(o);SFX.pop();say(SP[o.id].n)}if(sel.length>=need)res();else draw()};
    draw();say(`${VS.names[i]}, elige ${VS.size===1?'tu Terramon':'tus Terramon'}`);
-   Voice.handler=t=>{const pl=pool().filter(o=>!sel.some(x=>x.key===o.key));const k=match(t,pl.map(o=>[o.key,norm(SP[o.id].n)]));if(k){toggle(pl.find(o=>o.key===k));return true}};
+   Voice.handler=t=>{if(match(t,[['x','azar','al azar','cualquiera','sorpresa']])){$('#rand').click();return true}const pl=pool().filter(o=>!sel.some(x=>x.key===o.key));const k=match(t,pl.map(o=>[o.key,norm(SP[o.id].n)]));if(k){toggle(pl.find(o=>o.key===k));return true}};
   }));Voice.handler=null;teams.push(sel);
  }
  const mon=o=>{const m=mkMon(o.id,o.lv);if(o.pid)m.src={pid:o.pid,uid:o.uid};return m};
@@ -1715,9 +1769,12 @@ function newPlayer(){
   <button class="tile" id="nk2" style="width:230px"><svg viewBox="0 0 60 60" style="width:110px"><circle cx="18" cy="16" r="7" fill="${PCOL[0]}"/><path d="M18 25v15M18 29l-8 5M18 29l8 5M18 40l-6 10M18 40l6 10" stroke="${PCOL[0]}" stroke-width="4.5" stroke-linecap="round"/><circle cx="43" cy="18" r="6" fill="${PCOL[1]}"/><path d="M43 26v13M43 29l-7 5M43 29l7 5M43 39l-5 9M43 39l5 9" stroke="${PCOL[1]}" stroke-width="4" stroke-linecap="round"/></svg><span style="font-size:26px">2 peques juntos</span></button>
   <button class="tile" id="nkM" style="width:200px;opacity:.8"><span style="font-size:22px">Modo mayores</span><small>Con menús y mapa, para cuando sean más mayores</small></button></div></div>`;
  say('¡Hola! Bienvenidos a Solania. Soy el profesor Mateo Solís. ¿Juega un peque o dos juntos?');
+ Voice.handler=t=>{const k=match(t,[['M','mayores','mayor'],['1','uno','un peque','una','solo','sola','1'],['2','dos','juntos','2']]);if(!k)return false;SFX.pop();if(k==='M')go(newPlayerOld);else go(pqNames,+k);return true};
  $('#nk1').onclick=()=>go(pqNames,1);$('#nk2').onclick=()=>go(pqNames,2);$('#nkM').onclick=()=>go(newPlayerOld);
 }
-function pqNames(n){
+async function pqNames(n){
+ if(Voice.on){const kids=[];for(let k=0;k<n;k++)kids.push({name:await W(vName(n>1?'Peque '+(k+1):'Peque',PCOL[k],PNAME[k]))});
+  newSave(kids.map(k=>k.name).join(' y '));P.peques=true;P.kids=kids;P.walked={};save();go(pqStarters);return}
  scr.innerHTML=`<div class="page"><div class="prof">${PROF}<div class="bubble">¿Cómo os llamáis? (Papá o mamá, escribid los nombres)</div></div>
  <div class="panel" style="display:flex;flex-direction:column;gap:12px">${Array.from({length:n},(_,k)=>`<div class="row"><span class="trainer" style="--c:${PCOL[k]};width:120px;text-align:center">${PNAME[k]}</span><input id="kn${k}" placeholder="Nombre" maxlength="12" style="width:220px"></div>`).join('')}
  <button class="big pri" id="kok">¡Empezar!</button></div></div>`;
@@ -1741,7 +1798,8 @@ async function pqStarters(){
  PQ.active=null;PQ.who=allKids().length>1?null:PRF.cur;PQ.joined=false;go(pqTown,0);
 }
 /* el modo mayores de siempre */
-function newPlayerOld(){
+async function newPlayerOld(){
+ if(Voice.on){const n=await W(vName('Jugador',PCOL[0],'Explorador'));newSave(n);go(chooseStarter);return}
  scr.innerHTML=`<div class="page"><div class="prof">${PROF}<div class="bubble">¡Hola! Bienvenido a <b>Solania</b>. Soy el <b>profesor Mateo Solís</b>. Estudio a los Terramon, unas criaturas que viven en la naturaleza. ¿Cómo te llamas?</div></div>
  <div class="panel row"><input id="nm" placeholder="Tu nombre" maxlength="16" style="width:240px"><button class="big pri" id="nok">¡Empezar!</button></div></div>`;
  say('¿Cómo te llamas?');
@@ -1949,6 +2007,134 @@ async function pqGym(i){
  await afterStory(i,r===fi?1:0,true);
 }
 
+/* ============ TODO POR VOZ ============
+   El juego pregunta y se contesta hablando: menú, número de jugadores, nombres, salir...
+   Todo sigue funcionando también tocando la pantalla o con el mando. */
+let MODE='menu';
+const VNUM=[['1','uno','una','1','yo solo','yo sola'],['2','dos','2'],['3','tres','3'],['4','cuatro','4']];
+const VSTOP=new Set(['de','del','la','el','los','las','con','mi','mis','tu','a','al','y','para','en','un','una','otra','otro','ir']);
+/* ventana de pregunta propia (no pisa los avisos del juego) */
+const VQ={el:null,res:null,busy:false};
+function vqClose(v){const el=VQ.el;if(el){el.remove();VQ.el=null}const r=VQ.res;VQ.res=null;if(r)r(v===undefined?null:v)}
+function vqOpen(html){vqClose();const el=document.createElement('div');el.id='vq';el.innerHTML=`<div class="pbox">${html}</div>`;document.body.appendChild(el);VQ.el=el;return el}
+/* pregunta con opciones: se contesta diciendo la opción o tocándola. Devuelve la clave (o null si se cierra) */
+function vq(title,sayTxt,opts){
+ return new Promise(res=>{
+  const el=vqOpen(`<h2>${esc(title)}</h2><div class="row" style="gap:14px">${opts.map(o=>`<button class="big vopt ${o.cls||''}" data-k="${o.k}">${o.icon?`<span class="vic">${o.icon}</span>`:''}<span>${esc(o.label)}</span></button>`).join('')}</div>${Voice.on?'<p class="vhint">🎤 Dilo en voz alta o toca</p>':''}`);
+  const prev=Voice.handler;let n=0;const iv=setInterval(()=>{if(!VQ.el||VQ.el!==el){clearInterval(iv);return}if(!TTS.speaking&&n++<2)say(sayTxt).catch(()=>{})},16000);
+  VQ.res=k=>{clearInterval(iv);if(Voice.handler===h)Voice.handler=prev;res(k)};
+  const end=k=>{SFX.pop();vqClose(k)};
+  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>end(b.dataset.k));
+  const h=t=>{const k=match(t,opts.map(o=>[o.k,...(o.words||[])]));if(k){end(k);return true}};Voice.handler=h;
+  say(sayTxt).catch(()=>{});
+ })}
+/* "me llamo Lucía" -> "Lucía" */
+function cleanName(raw){if(!raw)return '';let s=raw.trim().replace(/[.,!¡¿?]/g,'');
+ s=s.replace(/^(hola\s+)?(yo\s+)?(me llamo|mi nombre es|soy|se llama|es)\s+/i,'');
+ const w=s.split(/\s+/).filter(Boolean).slice(0,2).join(' ');return w?w.charAt(0).toUpperCase()+w.slice(1,14):''}
+/* nombre de un jugador, por voz o escrito */
+function vName(label,color,def){
+ return new Promise(res=>{
+  const el=vqOpen(`<h2><span class="trainer" style="--c:${color};font-size:26px;padding:4px 18px">${esc(label)}</span></h2><p style="font-size:24px;margin:6px">¿Cómo te llamas?</p>
+  <input id="vqn" placeholder="${esc(def)}" maxlength="14" style="font-size:28px;text-align:center;width:260px"><div class="row"><button class="big pri" id="vqok">Vale</button></div>${Voice.on?'<p class="vhint">🎤 Di tu nombre</p>':''}`);
+  const prev=Voice.handler;let tm,fin=false;
+  VQ.res=v=>{clearTimeout(tm);if(Voice.handler===h)Voice.handler=prev;res(v||def)};
+  const end=v=>{if(fin)return;fin=true;vqClose((v||'').trim()||def)};
+  el.querySelector('#vqok').onclick=()=>end(el.querySelector('#vqn').value);
+  el.querySelector('#vqn').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')end(e.target.value)};
+  const h=(t,isFinal)=>{if(!isFinal||fin)return false;const nm=cleanName(Voice.lastRaw);if(!nm)return false;el.querySelector('#vqn').value=nm;fin=true;SFX.ok();
+   say(`¡Hola, ${nm}!`).catch(()=>{}).then(()=>{fin=false;end(nm)});return true};Voice.handler=h;
+  say(`${label}, ¿cómo te llamas?`).catch(()=>{});
+  tm=setTimeout(()=>end(el.querySelector('#vqn').value),25000);
+ })}
+/* nombres y colores de los jugadores, uno a uno: nombre y luego levantar la mano */
+async function vPlayers(n,defs){
+ const names=[];
+ for(let i=0;i<n;i++){
+  const nm=await W(vName(n>1?`Jugador ${i+1}`:'Jugador',PCOL[i],defs[i]));names.push(nm);
+  if(Body.on&&Cam.on){await say(`${nm}, colócate delante de la cámara y levanta la mano.`);Body.auto=false;await joinPlayers([i],[nm])}
+ }
+ return names}
+
+/* --- decir "salir" en cualquier momento --- */
+async function vExit(){
+ if(VQ.busy||MODE==='menu')return;VQ.busy=true;
+ try{
+  const where={story:'de la aventura',vs:'de la batalla',fam:'de los juegos'}[MODE]||'';
+  const k=await vq('¿Quieres salir?',`¿Quieres salir ${where}? Di sí o no.`,[{k:'si',label:'Sí, salir',words:['si','vale','claro','salir','venga'],cls:'pri'},{k:'no',label:'No, seguir',words:['no','seguir','sigue','continuar','seguimos']}]);
+  if(k==='si'){
+   if(MODE==='story'&&P){save();await say('¡Partida guardada! La próxima vez seguiréis desde aquí.').catch(()=>{})}
+   try{if(B&&$('#arena'))leaveBattle()}catch(e){}
+   go(title)}
+  else if(k==='no')say('¡Seguimos!').catch(()=>{});
+ }finally{VQ.busy=false}}
+
+/* --- si nadie esperaba esa frase, se busca un botón de la pantalla que la tenga --- */
+function vClick(text){
+ const toks=new Set(text.split(/[\s|]+/).filter(Boolean));
+ const btns=[...document.querySelectorAll('#vq button,#prompt button,#screen button,#screen .tile,#screen .tm[data-id]')].filter(b=>b.offsetParent!==null&&!b.disabled);
+ let best=null,bs=0;
+ for(const b of btns){const lab=norm((b.getAttribute('aria-label')||b.textContent||'').trim());if(!lab)continue;
+  const ws=lab.split(/\s+/).filter(w=>w.length>=3&&!VSTOP.has(w));if(!ws.length)continue;
+  let sc=0;for(const w of ws)if(toks.has(w)||[...toks].some(t=>t.length>=5&&w.length>=5&&t.slice(0,5)===w.slice(0,5)))sc++;
+  if(text.includes(lab))sc+=2;
+  if(sc>bs){bs=sc;best=b}}
+ if(best){SFX.pop();best.click();return true}
+ return false}
+
+/* --- pantalla de inicio: un toque para dar permiso al sonido, la cámara y el micro --- */
+function startGate(){
+ MODE='menu';
+ scr.innerHTML=`<div class="page" style="justify-content:center"><h1>Crónicas de Ámbar</h1>
+ <div class="row" style="gap:0">${['chispin','gotin','brotito'].map(id=>`<div class="monbox bob" style="width:min(22vw,180px);aspect-ratio:1">${monSVG(id)}</div>`).join('')}</div>
+ <button class="big pri pulse-on" id="gGo" style="font-size:34px;padding:22px 48px">¡A jugar!</button>
+ <p class="panel" style="max-width:600px;text-align:center;font-size:17px;margin:0">Al pulsar, el navegador pedirá usar la <b>cámara</b> y el <b>micrófono</b>. Después el juego os irá preguntando y podréis contestar hablando.</p>
+ <button id="gBtn" style="opacity:.8">Jugar solo con botones</button></div>`;
+ $('#gGo').onclick=()=>{unlockAudio();
+  try{if(matchMedia('(pointer:coarse)').matches&&!matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+  if(window.isSecureContext&&navigator.mediaDevices){if(!Cam.on)Cam.start().then(()=>{if(Cam.on&&!Body.on)Body.start()}).catch(()=>{})}
+  if(!Voice.on)Voice.start();
+  go(title)};
+ $('#gBtn').onclick=()=>{unlockAudio();go(title)};
+}
+/* menú principal por voz */
+function titleVoice(){
+ if(!Voice.on)return;
+ Voice.handler=t=>{const k=match(t,[['story','historia','aventura','cuento','modo historia'],['vs','batalla','batallas','luchar','lucha','pelea','combate'],['fam','juegos','juego','minijuegos','jugar a algo','familia'],['dex','bestiario'],['help','ayuda','como se juega'],['snd','sonido','probar sonido']]);
+  if(!k)return false;SFX.pop();
+  ({story:()=>go(storyStart),vs:()=>go(vsVoice),fam:()=>go(famVoice),dex:()=>go(dex),help:()=>go(help),snd:()=>soundTest()})[k]();return true};
+ say('¿Qué quieres hacer? ¿Historia, batalla o juegos?').catch(()=>{});
+}
+/* batalla preguntando */
+async function vsVoice(){
+ MODE='vs';
+ if(!Voice.on){go(vsSetup);return}
+ scr.innerHTML=`<div class="page" style="justify-content:center"><h1>Batalla</h1><div class="row">${['chispin','gotin'].map(id=>`<div class="monbox bob" style="width:200px;height:200px">${monSVG(id)}</div>`).join('<b style="font-size:60px;color:#ff4f7b;align-self:center">VS</b>')}</div><button id="vsMan">Prefiero los botones</button></div>`;
+ $('#vsMan').onclick=()=>go(vsSetup);
+ const n=+await W(vq('¿Cuántos vais a jugar?','¡Batalla! ¿Cuántas personas vais a jugar? ¿Una, dos, tres o cuatro?',[1,2,3,4].map(k=>({k:String(k),label:String(k),words:VNUM[k-1].slice(1),cls:'num'}))));
+ if(!n)return;
+ let mode='coop';
+ if(n>1)mode=await W(vq('¿Cómo jugáis?','¿Todos contra todos, o juntos contra el ordenador?',[{k:'todos',label:'Todos contra todos',words:['todos','unos contra otros','pelea']},{k:'coop',label:'Juntos contra el ordenador',words:['juntos','ordenador','maquina','equipo','guardian']}]))||'todos';
+ VS.mode=mode;VS.n=n;VS.cpu=[false,false,false,false];
+ const names=await vPlayers(n,VS.names.map((x,i)=>COLORS[i].n));names.forEach((x,i)=>VS.names[i]=x);
+ const sz=await W(vq('¿Cuántos Terramon?','¿Un Terramon cada uno, o tres?',[{k:'1',label:'1 cada uno',words:['uno','una','1']},{k:'3',label:'3 cada uno',words:['tres','3']}]));
+ VS.size=sz==='3'?3:1;
+ await say('¡Ahora cada uno elige su Terramon! Di su nombre, o di: al azar.').catch(()=>{});
+ go(vsPick)}
+/* juegos en familia preguntando */
+async function famVoice(){
+ MODE='fam';
+ if(!Voice.on){go(family);return}
+ scr.innerHTML=`<div class="page" style="justify-content:center"><h1>Juegos en familia</h1><div class="row">${GAMES.map(g=>`<div class="ti" style="width:110px;height:110px">${GICON[g.k]}</div>`).join('')}</div><button id="fmMan">Prefiero los botones</button></div>`;
+ $('#fmMan').onclick=()=>go(family);
+ const n=+await W(vq('¿Cuántos vais a jugar?','¡Juegos en familia! ¿Cuántos vais a jugar? ¿Uno, dos, tres o cuatro?',[1,2,3,4].map(k=>({k:String(k),label:String(k),words:VNUM[k-1].slice(1),cls:'num'}))));
+ if(!n)return;
+ FAM.n=n;const names=await vPlayers(n,FAM.names);names.forEach((x,i)=>FAM.names[i]=x);
+ await famChoose()}
+async function famChoose(){
+ const g=await W(vq('¿A qué jugamos?','¿A qué jugamos? '+GAMES.map(g=>g.n).join(', ')+'.',GAMES.map(g=>({k:g.k,label:g.n,icon:GICON[g.k],words:[norm(g.n),...({stars:['estrellas','estrella'],jumps:['saltos','saltar','salto'],statue:['estatua','estatuas','baile','bailar'],imitate:['imita','imitar','copiar']})[g.k]]}))));
+ if(g)go(familyPlay,g)}
+
 /* ============ mando (Gamepad API) ============ */
 function rumble(m,ms){try{for(const g of navigator.getGamepads?navigator.getGamepads():[])if(g&&g.vibrationActuator)g.vibrationActuator.playEffect('dual-rumble',{duration:ms,strongMagnitude:m,weakMagnitude:m})}catch(e){}}
 {
@@ -1985,6 +2171,14 @@ function rumble(m,ms){try{for(const g of navigator.getGamepads?navigator.getGame
 /* ============ barra superior ============ */
 $('#home').onclick=()=>go(title);
 $('#bMic').onclick=()=>Voice.on?Voice.stop():Voice.start();
+$('#bOpt').onclick=e=>{e.stopPropagation();const o=$('#bar').classList.toggle('open');$('#bOpt').setAttribute('aria-expanded',o)};
+addEventListener('pointerdown',e=>{if(!e.target.closest('#bar'))$('#bar').classList.remove('open')});
+/* app instalable */
+let INST=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;$('#bInst').hidden=false});
+addEventListener('appinstalled',()=>{INST=null;$('#bInst').hidden=true;toast('¡Instalado! Ya lo tienes en la pantalla de inicio.')});
+$('#bInst').onclick=async()=>{if(!INST)return;INST.prompt();try{await INST.userChoice}catch(e){}INST=null;$('#bInst').hidden=true};
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 $('#bCam').onclick=()=>Cam.on?Cam.stop():Cam.start();
 $('#bBody').onclick=async()=>{if(Body.on){Body.stop&&Body.stop();bodyUI();return}if(!Cam.on)await Cam.start();if(Cam.on)Body.start()};
 const d3UI=()=>{$('#b3d').textContent='3D: '+(SET.d3===false?'no':'sí');$('#b3d').classList.toggle('on',SET.d3!==false)};d3UI();
@@ -1994,7 +2188,7 @@ $('#bTts').onclick=()=>{SET.tts=!SET.tts;saveSet();ttsUI();if(!SET.tts)speechSyn
 $('#diff').value=SET.diff;$('#diff').onchange=e=>{SET.diff=e.target.value;saveSet()};
 $('#sens').value=String(SET.sens);$('#sens').onchange=e=>{SET.sens=+e.target.value;saveSet()};
 ttsUI();
-go(title);
+go(startGate);
 }
 </script>
 </body>
