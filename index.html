@@ -3045,7 +3045,7 @@ def('escarchon',290,535,k=>{const {e,c,u,p,poly,xt}=k;const b1=lin('#7fc8e8'),b2
 
 function make(id,q=1){QS=q;if(!M[id])return null;const m=M[id]();m.G.updateMatrixWorld(true);const u=m.upd;m.upd=(t,st,a)=>{u(t,a||0);m.set(st||((t+m.h)%3.7<.13?'blink':'ok'))};return m}
 return {make,ids:Object.keys(M),lin}};
-const SC={g(){return this._||(this._=SCF())},make(...a){return this.g().make(...a)},lin(c){return this.g().lin(c)},get ids(){return this.g().ids}};
+let SC_=null;const scg=()=>SC_||(SC_=SCF()),SC={make:(...a)=>scg().make(...a),lin:c=>scg().lin(c),get ids(){return scg().ids}};
 
 /* Magibola abierta (dibujos de Gemini) */
 const OPENT={};
