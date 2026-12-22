@@ -274,12 +274,17 @@ button.act svg{width:48px;height:48px}
 body:has(#clash) #hud,body:has(#clash) .arena .msg{display:none}.rtrow.sm .act span{font-size:12px}
 @media(max-height:520px){.arena.d3 .slot .card{padding:3px 10px 4px;font-size:14px;border-top-width:5px}.arena.d3 .slot .tags,.arena.d3 .slot .tb{display:none}.arena.d3 .msg{font-size:17px;padding:4px 16px;bottom:6px}
 .rpan{padding:3px 8px 5px;gap:3px}.rpan .rbtns .act{flex-direction:row;font-size:16px;padding:4px 10px;min-width:0}.rpan .rbtns .act svg{width:24px;height:24px}.rpan .rbtns .act span[style]{width:26px!important;height:26px!important}#warn{top:24%;padding:4px 16px 6px}#warn .wt{font-size:20px}#warn .ws{font-size:15px}}
+#bar{z-index:61!important}#bBack{background:#fff;color:var(--navy);font-weight:800}.home #bBack{display:none}
+#ear{position:fixed;left:12px;bottom:12px;z-index:34;border-radius:20px;padding:5px 16px;font-weight:800;font-size:18px;color:#fff;pointer-events:none}#ear[hidden]{display:none}#ear.si{background:#1f9d55}#ear.no{background:#6b7280}
+#miss{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-weight:800;font-size:13px;color:#fff;line-height:1.15}#miss span{display:block;padding:2px 4px}
+@media(max-width:820px),(max-height:520px){#bBack{padding:4px 10px}#ear{font-size:14px;padding:3px 10px;bottom:6px;left:6px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" async></script>
 </head>
 <body>
 <div id="app">
   <div id="bar">
+    <button class="chip" id="bBack">‹ Volver</button>
     <span class="logo" id="home">Crónicas de <b>Ámbar</b></span>
     <span id="heard"></span>
     <button class="chip gold" id="bInst" hidden>Instalar</button>
@@ -298,8 +303,9 @@ body:has(#clash) #hud,body:has(#clash) .arena .msg{display:none}.rtrow.sm .act s
     </div>
   </div>
   <div id="screen"></div>
+  <div id="ear" hidden></div>
 </div>
-<div id="camBox" hidden><video id="vid" playsinline muted></video><canvas id="ov" width="64" height="48"></canvas><canvas id="ov2" width="320" height="240"></canvas><span class="lbl">Te veo</span><div class="lv" id="camLv"></div></div>
+<div id="camBox" hidden><video id="vid" playsinline muted></video><canvas id="ov" width="64" height="48"></canvas><canvas id="ov2" width="320" height="240"></canvas><span class="lbl">Te veo</span><div id="miss"></div><div class="lv" id="camLv"></div></div>
 <div id="prompt" hidden></div>
 <div id="sub" hidden></div>
 
@@ -322,7 +328,8 @@ function newRun(){if(RUN.rej)RUN.rej(ABORT);let rej;const p=new Promise((_,r)=>r
 const W=p=>Promise.race([p,RUN.abort]);
 const sleep=ms=>W(new Promise(r=>setTimeout(r,ms)));
 addEventListener('unhandledrejection',e=>{if(e.reason===ABORT)e.preventDefault()});
-function go(fn,...a){newRun();Promise.resolve().then(()=>fn(...a)).catch(e=>{if(e!==ABORT)console.error(e)})}
+let CUR=null;
+function go(fn,...a){CUR=fn;document.body.classList.toggle('home',fn===title||fn===startGate);newRun();Promise.resolve().then(()=>fn(...a)).catch(e=>{if(e!==ABORT)console.error(e)})}
 
 /* ============ ajustes ============ */
 const SET=Object.assign({tts:true,sens:1,diff:'peque'},store('ae_set')||{});
@@ -360,12 +367,13 @@ function unlockAudio(){ensureAC();if(TTS.ok&&!TTS.unlocked){TTS.unlocked=true;tr
 ['pointerdown','keydown','touchstart'].forEach(e=>addEventListener(e,unlockAudio,{capture:true,passive:true}));
 function subtitle(t){const s=$('#sub');if(!s)return;s.textContent=t;s.hidden=!t;clearTimeout(subtitle.t);subtitle.t=setTimeout(()=>s.hidden=true,Math.max(2500,t.length*90))}
 /* en el combate rápido la voz no hace esperar */
-function say(t){const p=say0(t);return typeof t==='string'&&B&&B.fast?W(Promise.race([p,sleep(t.length>45?1100:750)])):p}
+/* en pleno combate el juego no habla: solo escribe, para poder escuchar todo el rato */
+function say(t,aloud){if(!aloud&&B&&B.fast){subtitle(t);return sleep(t.length>45?1100:750)}return say0(t)}
 function say0(t){
  subtitle(t);
  if(!SET.tts||!TTS.ok)return sleep(Math.min(2200,500+t.length*35));
  return W(new Promise(r=>{let fin=false;const done=()=>{if(fin)return;fin=true;TTS.speaking=false;TTS.until=Date.now()+500;r()};
-  const speak=()=>{try{if(!TTS.voice)pickVoice();const u=new SpeechSynthesisUtterance(t);u.lang=TTS.voice?TTS.voice.lang:'es-ES';if(TTS.voice)u.voice=TTS.voice;u.rate=1;u.pitch=1.12;u.volume=1;u.onend=done;u.onerror=done;TTS.cur=u;TTS.speaking=true;speechSynthesis.speak(u);if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){done()}};
+  const speak=()=>{try{if(!TTS.voice)pickVoice();const u=new SpeechSynthesisUtterance(t);u.lang=TTS.voice?TTS.voice.lang:'es-ES';if(TTS.voice)u.voice=TTS.voice;u.rate=1;u.pitch=1.12;u.volume=1;u.onend=done;u.onerror=done;TTS.cur=u;TTS.speaking=true;SPOKEN.unshift({t:Date.now()+t.length*70,w:new Set(norm(t).split(/\s+/))});SPOKEN.length=Math.min(SPOKEN.length,4);hushTick();speechSynthesis.speak(u);if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){done()}};
   try{if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(speak,90)}else speak()}catch(e){done()}
   setTimeout(done,1800+t.length*85)}))
 }
@@ -387,18 +395,32 @@ Voice.start=function(){
  if(!SR){toast('Este navegador no reconoce la voz. Usa Chrome o Edge. Puedes jugar con los botones.',5000);return}
  const r=new SR();r.lang='es-ES';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;
  r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const res=e.results[i],key=Voice.sess+':'+i;
-  if(!Voice.seen.has(key))Voice.seen.set(key,(TTS.speaking||Date.now()<TTS.until)?'tts':'ok');
+  if(Voice.hush)continue;
+  if(!Voice.seen.has(key))Voice.seen.set(key,(TTS.speaking||Date.now()<TTS.until||echoes(res[0].transcript))?'tts':'ok');
   const alts=[...res].map(a=>norm(a.transcript));heard(alts[0]);
   if(Voice.used.has(key)||Voice.seen.get(key)==='tts')continue;
   Voice.lastRaw=res[0].transcript;const tx=alts.join(' | ');
-  if(MODE!=='menu'&&!VQ.busy&&match(tx,[['x','salir','salte','salimos','menu principal']])){Voice.used.add(key);vExit();continue}
+  if(MODE!=='menu'&&!VQ.busy&&/\b(salir|salimos|menu principal|volver|atras)\b/.test(tx)){Voice.used.add(key);vExit();continue}
   const vh=Voice.handler&&Voice.handler(tx,res.isFinal,key);if(vh){if(vh!=='more')Voice.used.add(key);continue}
   if(res.isFinal&&vClick(tx))Voice.used.add(key)}};
- r.onend=()=>{if(Voice.on){Voice.sess++;try{r.start()}catch(e){}}micUI()};
+ r.onend=()=>{Voice.live=false;if(Voice.on&&!Voice.hush)Voice.begin();micUI()};r.onstart=()=>{Voice.live=true;if(Voice.hush)try{r.abort()}catch(e){}micUI()};
  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){Voice.on=false;toast('El navegador no deja usar el micrófono. Revisa el permiso.',5000);micUI()}};
- Voice.rec=r;Voice.on=true;Voice.sess++;try{r.start()}catch(e){}micUI()};
+ Voice.rec=r;Voice.on=true;Voice.hush=talking();if(!Voice.hush)Voice.begin();micUI()};
+Voice.begin=()=>{if(Voice.live)return;Voice.sess++;try{Voice.rec.start()}catch(e){}};
+/* Mientras el juego habla (y un poco después, por el eco de los altavoces) el micro se apaga
+   de verdad: se corta el reconocimiento y lo que estuviera a medias se tira. */
+const talking=()=>TTS.speaking||TTS.ok&&TTS.unlocked&&SET.tts&&(speechSynthesis.speaking||speechSynthesis.pending);
+const SPOKEN=[];
+function echoes(tx){const w=norm(tx).split(/\s+/).filter(Boolean),now=Date.now();if(w.length<3)return false;
+ return SPOKEN.some(s=>now-Math.max(s.t,TTS.until)<2500&&w.filter(x=>s.w.has(x)).length/w.length>.7)}
+function hushTick(){const now=Date.now();if(talking())TTS.until=Math.max(TTS.until,now+450);const q=talking()||now<TTS.until;
+ if(q)Voice.idle=now;else if(Voice.live)Voice.idle=now;else if(Voice.on&&now-(Voice.idle||now)>1500){Voice.idle=now;Voice.begin()}
+ if(q===!!Voice.hush)return;Voice.hush=q;
+ if(Voice.on){if(q){Voice.sess++;heard('');try{Voice.rec.abort()}catch(e){}}else Voice.begin()}micUI()}
+setInterval(hushTick,60);
+
 Voice.stop=function(){Voice.on=false;try{Voice.rec&&Voice.rec.stop()}catch(e){}micUI();heard('')};
-function micUI(){const b=$('#bMic');b.textContent='Micro: '+(Voice.on?'sí':'no');b.classList.toggle('on',Voice.on)}
+function micUI(){const e=$('#ear');if(e){e.hidden=!Voice.on||MODE==='menu'&&!VQ.el;e.className=Voice.hush?'no':'si';const t=Voice.hush?'Espera…':'🎤 ¡Habla!';if(e.textContent!==t)e.textContent=t}const b=$('#bMic');b.textContent='Micro: '+(Voice.on?'sí':'no');b.classList.toggle('on',Voice.on)}
 /* busca palabras clave: words = [[clave, alias...], ...] */
 function match(text,words){const toks=text.split(/[\s|]+/).filter(Boolean);
  for(const [k,...al] of words)for(const a of [k,...al]){
@@ -413,7 +435,7 @@ const Cam={on:false,m:0,cx:.5,cy:.5,top:0,listeners:new Set(),frames:0};
  const ov=$('#ov').getContext('2d');const img=ov.createImageData(64,48);for(let i=0;i<img.data.length;i+=4){img.data[i]=61;img.data[i+1]=255;img.data[i+2]=120}
  const prev=new Uint8Array(3072);let last=0;
  Cam.start=async function(){
-  try{const st=await navigator.mediaDevices.getUserMedia({video:{width:320,height:240,facingMode:'user'},audio:false});
+  try{const st=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:30},facingMode:'user'},audio:false});
    const v=$('#vid');v.srcObject=st;await v.play();Cam.stream=st;Cam.on=true;Cam.frames=0;$('#camBox').hidden=false;camUI();requestAnimationFrame(tick)}
   catch(e){toast('No se pudo abrir la cámara. Puedes jugar con los botones.',5000);camUI()}};
  Cam.stop=function(){Cam.on=false;if(Body.on)Body.stop();try{Cam.stream.getTracks().forEach(t=>t.stop())}catch(e){}$('#camBox').hidden=true;camUI()};
@@ -438,18 +460,18 @@ const MP_URL='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MP_MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const PCOL=['#ff4f7b','#3a8bff','#2fc46b','#f5b800'];
 const PNAME=['Rojo','Azul','Verde','Amarillo'];
-const Body={on:false,loading:false,tracks:[],slots:[null,null,null,null],lost:[],nid:1,listeners:new Set(),join:null,auto:false,last:0};
+const Body={on:false,loading:false,tracks:[],slots:[null,null,null,null],known:[],nid:1,listeners:new Set(),join:null,auto:false,last:0};
 Body.start=async function(){
  if(Body.on||Body.loading)return;Body.loading=true;bodyUI();
  try{
   const v=await import(MP_URL+'/vision_bundle.mjs');
   const fs=await v.FilesetResolver.forVisionTasks(MP_URL+'/wasm');
-  const mk=d=>v.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MP_MODEL,delegate:d},runningMode:'VIDEO',numPoses:4,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
+  const mk=d=>v.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MP_MODEL,delegate:d},runningMode:'VIDEO',numPoses:4,minPoseDetectionConfidence:.45,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
   try{Body.lm=await mk('GPU')}catch(e){Body.lm=await mk('CPU')}
   Body.on=true;requestAnimationFrame(Body.tick);toast('Ya puedo distinguir a cada jugador',3500);
  }catch(e){console.warn(e);toast('No se pudo cargar el detector de jugadores (necesita internet). Funcionará en modo sencillo.',5000)}
  Body.loading=false;bodyUI()};
-Body.stop=function(){Body.on=false;Body.tracks=[];Body.slots=[null,null,null,null];const c=$('#ov2');if(c)c.getContext('2d').clearRect(0,0,c.width,c.height);bodyUI()};
+Body.stop=function(){Body.on=false;Body.known=[];Body.missUI();Body.tracks=[];Body.slots=[null,null,null,null];const c=$('#ov2');if(c)c.getContext('2d').clearRect(0,0,c.width,c.height);bodyUI()};
 Body.tick=function(now){
  if(!Body.on)return;requestAnimationFrame(Body.tick);
  const v=$('#vid');if(!Cam.on||v.readyState<2||now-Body.last<70)return;Body.last=now;
@@ -458,21 +480,51 @@ Body.tick=function(now){
 Body.trackOf=s=>s==null?null:Body.tracks.find(t=>t.slot===s)||null;
 Body.feat=(l,t)=>{const P=i=>({x:1-l[i].x,y:l[i].y,v:l[i].visibility??1});const ls=P(11),rs=P(12);
  const sc=Math.max(.035,Math.hypot(ls.x-rs.x,ls.y-rs.y));return {t,l,n:P(0),ls,rs,lw:P(15),rw:P(16),sc,cx:(ls.x+rs.x)/2,cy:(ls.y+rs.y)/2}};
+/* color de la ropa (pecho): sirve para saber quién es quién cuando alguien sale y vuelve */
+{const c=document.createElement('canvas');c.width=80;c.height=60;const x=c.getContext('2d',{willReadFrequently:true});
+ Body.grab=()=>{try{x.drawImage($('#vid'),0,0,80,60);Body.px=x.getImageData(0,0,80,60).data}catch(e){Body.px=null}}}
+Body.sig=f=>{const d=Body.px;if(!d)return null;const P=i=>[f.l[i].x*80,f.l[i].y*60],a=P(11),b=P(12),h=f.sc*60;let n=0,s=[0,0,0];
+ for(let i=0;i<5;i++)for(let j=0;j<5;j++){const k=.15+i*.175,X=Math.round(a[0]+(b[0]-a[0])*k),Y=Math.round(a[1]+(b[1]-a[1])*k+h*(.15+j*.22));if(X<0||Y<0||X>79||Y>59)continue;const p=(Y*80+X)*4;s[0]+=d[p];s[1]+=d[p+1];s[2]+=d[p+2];n++}
+ if(n<8)return null;const [r,g,b2]=s.map(v=>v/n),l=(r+g+b2)/3+12;return [(r-g)/l*1.6,(g-b2)/l*1.6,(l-12)/255*.8]};
+Body.sd=(a,b)=>a&&b?Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]):.3;
+/* ¿es una persona de verdad y está dentro de la imagen? (al salir, el detector deja a veces un "fantasma") */
+Body.real=f=>{const v=(f.n.v+f.ls.v+f.rs.v)/3;return v>.55&&f.cx>-.02&&f.cx<1.02&&f.cy>-.05&&f.cy<1.05};
+Body.free=t=>Body.known.map((k,s)=>s).filter(s=>Body.known[s]&&!Body.trackOf(s));
+Body.give=(tr,s)=>{tr.slot=s;const k=Body.known[s];Body.known[s]={sig:tr.weak?k.sig:tr.sig||k&&k.sig,x:tr.last.cx,t:tr.seen,out:0}};
 Body.update=function(lms,t){
- const fs=lms.map(l=>Body.feat(l,t)),used=new Set();
- for(const f of fs){let best=null,bd=.22;for(const tr of Body.tracks){if(used.has(tr))continue;const d=Math.hypot(tr.last.cx-f.cx,tr.last.cy-f.cy);if(d<bd){bd=d;best=tr}}
-  if(!best){best={id:Body.nid++,hist:[],slot:null,up:0,base:f.cy};Body.tracks.push(best)}
-  used.add(best);best.last=f;best.seen=t;best.hist.push(f);if(best.hist.length>30)best.hist.shift();best.base+=(f.cy-best.base)*.04}
- for(const tr of [...Body.tracks])if(t-tr.seen>1200){Body.tracks.splice(Body.tracks.indexOf(tr),1);if(tr.slot!=null)Body.lost[tr.slot]={x:tr.last.cx,t}}
+ Body.grab();
+ let fs=lms.map(l=>Body.feat(l,t)).filter(Body.real);
+ /* dos esqueletos encima de la misma persona: se queda uno */
+ fs=fs.filter((f,i)=>!fs.some((g,j)=>j<i&&Math.hypot(g.cx-f.cx,g.cy-f.cy)<.55*Math.max(g.sc,f.sc)));
+ fs.forEach(f=>f.sig=Body.sig(f));
+ /* se empareja primero lo más parecido (sitio + ropa), para que no se cambien los colores al cruzarse */
+ const pairs=[],used=new Set(),uf=new Set();
+ fs.forEach(f=>Body.tracks.forEach(tr=>{const gap=Math.min(1.2,(t-tr.seen)/1000),d=Math.hypot(tr.last.cx+(tr.vx||0)*Math.min(gap,.3)-f.cx,tr.last.cy-f.cy);sd=Body.sd(tr.sig,f.sig);if(d<.2+gap*.35&&!(sd>.5&&(d>.04||gap>.3)))pairs.push([d+sd*.35,tr,f])}));
+ pairs.sort((a,b)=>a[0]-b[0]);for(const [,tr,f] of pairs){if(used.has(tr)||uf.has(f))continue;used.add(tr);uf.add(f);hit(tr,f)}
+ for(const f of fs)if(!uf.has(f)){const tr={id:Body.nid++,hist:[],slot:null,up:0,base:f.cy,born:t,last:f,seen:t};Body.tracks.push(tr);hit(tr,f)}
+ function hit(tr,f){const dt=(t-tr.seen)/1000;if(dt>.02&&dt<.5)tr.vx=(tr.vx||0)*.6+(f.cx-tr.last.cx)/dt*.4;if(dt>.6){tr.hist=[];tr.base=f.cy}
+  tr.last=f;tr.seen=t;tr.hist.push(f);if(tr.hist.length>30)tr.hist.shift();tr.base+=(f.cy-tr.base)*.04;
+  if(f.sig)tr.sig=tr.sig?tr.sig.map((v,i)=>v+(f.sig[i]-v)*.06):f.sig;
+  if(tr.slot!=null){const k=Body.known[tr.slot];if(k){k.x=f.cx;k.t=t;if(!tr.weak)k.sig=tr.sig||k.sig}}}
+ for(const tr of [...Body.tracks])if(t-tr.seen>(tr.slot==null?500:900))Body.tracks.splice(Body.tracks.indexOf(tr),1);
+ /* quien ya tenía color y vuelve, lo recupera solo, tarde lo que tarde */
+ const nk=Body.known.filter(Boolean).length,cand=[];
+ for(const tr of Body.tracks){if(tr.slot!=null)continue;const age=t-tr.born;if(age<250)continue;
+  for(const s of Body.known.keys())if(Body.known[s]&&(!Body.trackOf(s)||Body.trackOf(s).weak))cand.push([Body.sd(tr.sig,Body.known[s].sig)+Math.min(.12,Math.abs(tr.last.cx-Body.known[s].x)*.12),tr,s,age])}
+ cand.sort((a,b)=>a[0]-b[0]);
+ for(const [d,tr,s,age] of cand){const w=Body.trackOf(s);if(tr.slot!=null||w&&!w.weak)continue;
+  /* si otra persona se había quedado con su color, el dueño lo recupera */
+  if(w){if(d<.2&&d<Body.sd(w.sig,Body.known[s].sig)*.6){w.slot=null;w.weak=false;w.born=t+4000;Body.give(tr,s);SFX.pop()}continue}
+  /* ropa igual: enseguida. Si la luz engaña, se espera un poco y se acepta si no hay gente de más */
+  if(d<.2||age>1300&&d<.38||age>1800&&Body.tracks.length<=nk){tr.weak=d>=.38;Body.give(tr,s);SFX.pop()}}
  for(const tr of Body.tracks){if(tr.slot!=null)continue;
-  // recuperar a un jugador que se había salido un momento
-  const k=Body.lost.findIndex((L,s)=>L&&!Body.trackOf(s)&&t-L.t<6000&&Math.abs(L.x-tr.last.cx)<.2);
-  if(k>=0){tr.slot=k;Body.lost[k]=null;continue}
-  // levantar la mano para unirse
+  // levantar la mano para unirse (o para recuperar el color a mano)
   const f=tr.last,hand=(f.lw.v>.4&&f.lw.y<f.n.y-.03)||(f.rw.v>.4&&f.rw.y<f.n.y-.03);tr.up=hand?tr.up+1:0;
-  if(Body.join&&tr.up>=4){const s=Body.join.find(s=>!Body.trackOf(s));if(s!=null){tr.slot=s;Body.lost[s]=null;SFX.ok();Body.onJoin&&Body.onJoin(s)}}}
- if(Body.auto&&Body.tracks.length===1&&!Body.trackOf(0)&&Body.tracks[0].slot==null)Body.tracks[0].slot=0;
- Body.draw();for(const f of [...Body.listeners])f(t)};
+  if(tr.up>=4){tr.weak=false;const s=Body.join?Body.join.find(s=>!Body.trackOf(s)):Body.free()[0];if(s!=null){Body.give(tr,s);SFX.ok();Body.join&&Body.onJoin&&Body.onJoin(s)}}}
+ if(Body.auto&&Body.tracks.length===1&&!Body.trackOf(0)&&Body.tracks[0].slot==null)Body.give(Body.tracks[0],0);
+ Body.missUI(t);Body.draw();for(const f of [...Body.listeners])f(t)};
+/* avisa de a quién no ve la cámara */
+Body.missUI=t=>{const el=$('#miss');if(!el)return;const h=Body.known.map((k,s)=>k&&!Body.trackOf(s)&&t-k.t>1200?`<span style="background:${PCOL[s]}">¡${PNAME[s]}, no te veo!</span>`:'').join('');if(el.h!==h){el.h=h;el.innerHTML=h}};
 Body.draw=function(){const c=$('#ov2');if(!c)return;const x=c.getContext('2d');const W=c.width,H=c.height;x.clearRect(0,0,W,H);
  const seg=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[24,26]];
  for(const tr of Body.tracks){const col=tr.slot!=null?PCOL[tr.slot]:'#9aa3ad',l=tr.last.l,p=i=>[(1-l[i].x)*W,l[i].y*H];
@@ -492,6 +544,7 @@ function bodyUI(){const b=$('#bBody');if(!b)return;b.textContent='Jugadores: '+(
 /* pide que los jugadores levanten la mano para tener su color */
 async function joinPlayers(slots,names){
  if(!Body.on||!Cam.on)return;
+ Body.known.forEach((k,s)=>{if(k&&!slots.includes(s)&&!Body.keep){Body.known[s]=null;const tr=Body.trackOf(s);if(tr)tr.slot=null}});
  if(slots.every(s=>Body.trackOf(s)))return;
  const p=$('#prompt');p.className='top';p.hidden=false;$('#camBox').classList.add('big');
  const draw=()=>{p.innerHTML=`<div class="pbox"><h2>¡Levantad la mano!</h2><p>Cada jugador levanta la mano para tener su color. Los que salgan en gris no juegan.</p>
@@ -704,12 +757,12 @@ const anim=(el,kf,o)=>W(Promise.race([el.animate(kf,o).finished.catch(()=>{}),ne
 
 /* ============ PANTALLA: inicio ============ */
 function title(){
- MODE='menu';
+ MODE='menu';document.body.classList.add('home');
  scr.innerHTML=`<div class="page"><div style="height:2vh"></div><h1>Crónicas de Ámbar</h1>
  <div class="row" style="gap:0">${['chispin','gotin','brotito','zumbi','plumin'].map(id=>`<div class="monbox bob" style="width:min(17vw,150px);aspect-ratio:1">${monSVG(id)}</div>`).join('')}</div>
  <div class="row"><button class="big pri" id="tStory">Modo historia</button><button class="big gold" id="tVs">Batalla (hasta 4)</button><button class="big" id="tFam" style="background:#2fc46b;color:#fff">Juegos en familia</button></div>
  <div class="row"><button id="tAv">Activar cámara y micro</button><button id="tSnd">Probar sonido</button><button id="tDex">Bestiario</button><button id="tHelp">Cómo se juega</button><button class="gold" id="tDes">Mis diseños</button><button id="tSync">Pasar a otro dispositivo</button></div>
- <div class="panel" style="max-width:640px;text-align:center;font-size:17px">Mueve el cuerpo para lanzar la Magibola y esquivar. Di <b>¡ataca!</b>, <b>¡defiende!</b> o <b>¡atrápalo!</b>. Cada jugador levanta la mano para tener su color. Mejor en Chrome o Edge, con la cámara viéndote de cuerpo entero.</div></div>`;
+ <div class="panel" style="max-width:640px;text-align:center;font-size:17px">Mueve el cuerpo para esquivar y lanzar la Magibola. Di <b>¡ataca!</b>, <b>¡defiende!</b> o <b>¡atrápalo!</b>. Cada jugador levanta la mano para tener su color. Mejor en Chrome o Edge, con la cámara viéndote de cuerpo entero.</div></div>`;
  $('#tStory').onclick=()=>go(storyStart);$('#tVs').onclick=()=>go(Voice.on?vsVoice:vsSetup);$('#tDex').onclick=()=>go(dex);$('#tHelp').onclick=()=>go(help);$('#tDes').onclick=()=>go(designs);$('#tSync').onclick=()=>go(transfer);$('#tFam').onclick=()=>go(Voice.on?famVoice:family);$('#tSnd').onclick=()=>soundTest();
  $('#tAv').onclick=()=>{if(!window.isSecureContext||!navigator.mediaDevices){ask('No hay permiso','Abierto así, el navegador no deja usar la cámara ni el micrófono. Abre el juego desde una dirección https (por ejemplo GitHub Pages) o con doble clic en Chrome en un ordenador. Mientras, puedes jugar con los botones.',['Entendido']);return}if(!Cam.on)Cam.start().then(()=>{if(Cam.on)Body.start()});else Body.start();if(!Voice.on){Voice.start();titleVoice()}};
  titleVoice();
@@ -724,7 +777,7 @@ function help(){
 <li>La voz no sabe quién habla: manda el jugador al que le toca, que aparece arriba con su color.</li></ul>
 <h3>Gestos</h3><ul>
 <li><b>Lanzar</b> la Magibola: brazo de arriba abajo o de lado, con fuerza.</li>
-<li><b>Atacar</b>: un movimiento rápido de brazo. <b>Defender</b>: los dos brazos arriba.</li>
+<li><b>Atacar</b> y <b>defender</b> van solo con la voz (o los botones), para que nadie ataque sin querer al moverse.</li>
 <li><b>Esquivar</b>: cuando te ataquen, salta, agáchate o muévete a un lado.</li></ul>
 <h3>Con la voz (solo tres palabras)</h3><ul>
 <li><code>¡Ataca!</code>: tu Terramon elige él solo uno de sus ataques.</li>
@@ -1463,13 +1516,13 @@ const W_DEF=['defiende','defender','defiendete','escudo','protege','protegete','
 const W_CHG=['carga','cargar','energia','recarga','cargate','poder'];
 const W_CAP=['magibola','brotebola','nubebola','luzbola','chispibola','atrapa','atrapalo','atrapar','coge','cogelo','coger','captura','capturalo','esfera','bola','pilla','pillalo','lanza','mia','mio'];
 const W_EVA=['esquiva','esquivar','esquivalo','muevete','apartate','agachate','salta','saltar'];
-const W_RUN=['huye','huir','escapa','corre','vamonos','adios'];
+const W_RUN=['huye','huir','escapa','escapar','escapamos','corre','vamonos','adios'];
 function chooseAction(si){
  return W(new Promise(res=>{
   const s=B.sides[si],m=act(s);let tg=targets(si);let target=tg.includes(s.lastT)?s.lastT:tg[0];
   const hud=$('#hud');
   const mark=()=>{B.sides.forEach((x,i)=>{const e=$('#slot'+i);e.classList.toggle('tgt',tg.length>1&&i===target);e.classList.toggle('turn',i===si)})};
-  hud.innerHTML=`<div class="who"><b style="color:${s.color};font-size:26px">${esc(s.name)}</b> · ¡Di <b>ataca</b>, <b>defiende</b> o <b>esquiva</b>, o haz el gesto!${tg.length>1?' Toca a quién atacar.':''}</div>
+  hud.innerHTML=`<div class="who"><b style="color:${s.color};font-size:26px">${esc(s.name)}</b> · ¡Di <b>ataca</b>, <b>defiende</b> o <b>esquiva</b>, o apártate para esquivar!${tg.length>1?' Toca a quién atacar.':''}</div>
   <button class="act" data-a="atacar">${AI_ICON.atacar}Atacar</button><button class="act" data-a="escudo">${AI_ICON.defender}Defender</button><button class="act" data-a="esquiva">${AI_ICON.esquiva}Esquivar</button><button class="act" data-a="carga">${AI_ICON.carga}Cargar</button>
   ${s.canCatch?`<button class="act gold" data-a="esfera"><span style="width:44px;height:44px;display:block">${ORB}</span>Atrapar</button><button class="act" data-a="huir" style="background:#3a4a74;color:#fff">${AI_ICON.huir}Huir</button>`:''}`;
   mark();V.focus(si);
@@ -1478,9 +1531,9 @@ function chooseAction(si){
    if(a.k==='atacar')a={k:'move',move:pickMove(m,act(B.sides[target])),target};res(a)};
   hud.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>done({k:b.dataset.a}));
   B.sides.forEach((x,i)=>{$('#slot'+i).onclick=()=>{if(tg.includes(i)){target=i;mark()}}});
-  // gestos del jugador al que le toca: brazo rápido = atacar, brazos arriba = defender
-  let up=0;const t0=performance.now();
-  let gb=null;const LB=()=>{const tr=Body.trackOf(s.slot);if(!tr||performance.now()-t0<700)return;if(!gb)gb=G.base(tr);const sh=G.shift(tr,gb);if(Math.abs(sh.dx)>.7/SET.sens||G.lift(tr)>.4/SET.sens){done({k:'esquiva'});return}if(G.speed(tr)>7/SET.sens)done({k:'atacar'});up=G.armsUp(tr)?up+1:0;if(up>=4)done({k:'escudo'})};
+  // con el cuerpo solo se esquiva; atacar y defender, con la voz
+  const t0=performance.now();
+  let gb=null;const LB=()=>{const tr=Body.trackOf(s.slot);if(!tr||performance.now()-t0<700)return;if(!gb)gb=G.base(tr);const sh=G.shift(tr,gb);if(Math.abs(sh.dx)>.7/SET.sens||G.lift(tr)>.4/SET.sens){done({k:'esquiva'});return}};
   if(Body.on&&s.slot!=null)Body.listeners.add(LB);
   Voice.handler=txt=>{
    const col=match(txt,[...COLORS.map(c=>[c.k]),['guardian','monstruo','grande']]);if(col){const i=col==='guardian'?B.sides.findIndex(x=>x.boss):B.sides.findIndex(x=>x.ck===col);if(tg.includes(i)){target=i;mark()}}
@@ -1986,7 +2039,7 @@ function pqRun(W0,first){
   const end=ev=>{if(fin)return;fin=true;pqCue(null);Cam.listeners.delete(L);Body.listeners.delete(LB);removeEventListener('keydown',K);scr.removeEventListener('pointerdown',T);Voice.handler=null;res(ev)};
   const stumble=kd=>{kd.trip=.8;kd.vy=0;W0.v*=.35;W0.streak=0;SFX.bad();pqPop(rnd(['¡Ay!','¡Uy!','¡Tropezón!']))};
   const good=()=>{W0.streak++;W0.stars+=2;pqPop(W0.streak>2?`¡${W0.streak} seguidas!`:rnd(['¡Bien!','¡Genial!','¡Toma!','¡Yuju!']));SFX.step()};
-  const fr=now=>{if(fin||!RUN)return;if(!$('#walk')){end(null);return}const dt=clamp((now-last)/1000,0,.05);last=now;if(PAD.hit())doAct('any',null);
+  const fr=now=>{if(fin||!RUN)return;if(!$('#walk')){end(null);return}const dt=VQ.el?0:clamp((now-last)/1000,0,.05);last=now;if(PAD.hit())doAct('any',null);
    const ch=W0.chase,goal=RUN_V+W0.boost*2.6;W0.v+=(goal-W0.v)*Math.min(1,dt*2.4);W0.boost=Math.max(0,W0.boost-dt*.45);
    W0.d+=W0.v*dt;W0.ph+=W0.v*dt*2.6;
    for(const kd of kids){if(kd.vy||kd.y>0){kd.y+=kd.vy*dt;kd.vy-=17*dt;if(kd.y<=0){kd.y=0;kd.vy=0;if(W0.r3)W0.r3.land(kd)}}kd.duck=Math.max(0,kd.duck-dt);kd.trip=Math.max(0,kd.trip-dt)}
@@ -2140,7 +2193,7 @@ function vq(title,sayTxt,opts){
   VQ.res=k=>{clearInterval(iv);if(Voice.handler===h)Voice.handler=prev;res(k)};
   const end=k=>{SFX.pop();vqClose(k)};
   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>end(b.dataset.k));
-  const h=t=>{const k=match(t,opts.map(o=>[o.k,...(o.words||[])]));if(k){end(k);return true}};Voice.handler=h;
+  const h=t=>{const k=match(t,opts.map(o=>['~'+o.k,...(o.words||[])]))?.slice(1);if(k){end(k);return true}};Voice.handler=h;
   say(sayTxt).catch(()=>{});
  })}
 /* "me llamo Lucía" -> "Lucía" */
@@ -2167,22 +2220,34 @@ async function vPlayers(n,defs){
  const names=[];
  for(let i=0;i<n;i++){
   const nm=await W(vName(n>1?`Jugador ${i+1}`:'Jugador',PCOL[i],defs[i]));names.push(nm);
-  if(Body.on&&Cam.on){await say(`${nm}, colócate delante de la cámara y levanta la mano.`);Body.auto=false;await joinPlayers([i],[nm])}
+  if(Body.on&&Cam.on){await say(`${nm}, colócate delante de la cámara y levanta la mano.`);Body.auto=false;Body.keep=i>0;try{await joinPlayers([i],[nm])}finally{Body.keep=false}}
  }
  return names}
 
 /* --- decir "salir" en cualquier momento --- */
+const inGame=()=>!!($('#arena')||$('#walk'));
 async function vExit(){
- if(VQ.busy||MODE==='menu')return;VQ.busy=true;
+ if(document.body.classList.contains('home'))return;
+ if(VQ.el&&VQ.exit){vqClose('no');return}
+ if(MODE==='menu'){go(title);return}
+ if(VQ.busy)return;
+ const story=MODE==='story'&&P&&P.team.length,game=inGame();
+ /* fuera de una partida se vuelve un paso atrás sin preguntar */
+ if(!game||CUR===familyPlay){if(story)save();go(story&&![mapScreen,pqTown,pqWho,storyStart].includes(CUR)?mapScreen:CUR===familyPlay?family:title);return}
+ VQ.busy=VQ.exit=true;const rid=RUN.id;const pw=B&&B.fast&&!B.paused;if(pw)B.paused=true;const pr=$('#prompt'),ph=pr.hidden;pr.hidden=true;
  try{
-  const where={story:'de la aventura',vs:'de la batalla',fam:'de los juegos'}[MODE]||'';
-  const k=await vq('¿Quieres salir?',`¿Quieres salir ${where}? Di sí o no.`,[{k:'si',label:'Sí, salir',words:['si','vale','claro','salir','venga'],cls:'pri'},{k:'no',label:'No, seguir',words:['no','seguir','sigue','continuar','seguimos']}]);
-  if(k==='si'){
-   if(MODE==='story'&&P){save();await say('¡Partida guardada! La próxima vez seguiréis desde aquí.').catch(()=>{})}
-   try{if(B&&$('#arena'))leaveBattle()}catch(e){}
-   go(title)}
-  else if(k==='no')say('¡Seguimos!').catch(()=>{});
- }finally{VQ.busy=false}}
+  const o=[];if(story)o.push({k:'map',label:'Volver al pueblo',words:['pueblo','volver','atras','mapa','si','escapar','huir'],cls:'pri'});
+  o.push({k:'fin',label:'Ir al inicio',words:['inicio','menu','salir','fuera',...(o.length?[]:['si','volver','atras','vale'])],cls:o.length?'':'pri'},{k:'no',label:'Seguir jugando',words:['no','seguir','sigue','seguimos','jugar','continuar']});
+  const k=await vq('¿Quieres salir?',o.length>2?'¿Volver al pueblo, ir al inicio o seguir?':'¿Quieres ir al inicio o seguir jugando?',o);
+  if(RUN.id!==rid)return;
+  if(k==='map'||k==='fin'){if(MODE==='story'&&P)save();try{if(B)B.fast=false;leaveBattle()}catch(e){}go(k==='map'?mapScreen:title);return}
+  pr.hidden=ph}
+ finally{VQ.busy=VQ.exit=false;if(pw&&RUN.id===rid){B.paused=false;B.sides.forEach(s=>{s.want=null;s.queue=0;s.lastAct=performance.now()})}}}
+/* botón Volver, tecla Escape y el "atrás" del móvil o del navegador */
+function backInit(){$('#bBack').onclick=e=>{e.stopPropagation();vExit()};
+ addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();vExit()}});
+ try{history.pushState({g:1},'');addEventListener('popstate',()=>{if(document.body.classList.contains('home'))return;history.pushState({g:1},'');vExit()})}catch(e){}
+ addEventListener('pointerdown',()=>{try{if(!history.state)history.pushState({g:1},'')}catch(e){}})}
 
 /* --- si nadie esperaba esa frase, se busca un botón de la pantalla que la tenga --- */
 function vClick(text){
@@ -2295,7 +2360,7 @@ function rtVoice(hs){let vk=null,len=0;const isW=(t,w)=>match(t,[['x',...w]]);
   const run=(k,e)=>{const i=who??rtPick(k);if(i==null)return;if(k==='atacar'&&B.sides[i].want)B.sides[i].queue=Math.min(3,B.sides[i].queue+1);else rtCmd(i,k,e)};
   const one=t=>{const col=match(t,COLORS.map(c=>[c.k]));let i=col?B.sides.findIndex(x=>x.ck===col&&x.human):-1;if(i<0)i=B.sides.findIndex(x=>x.human&&match(t,[['x',norm(x.name)]]));if(i>=0){who=i;return false}
    const any=hs.some(h=>B.sides[h].canCatch);
-   if(any&&isW(t,W_RUN)){run('huir');return true}if(any&&isW(t,W_CAP)){run('esfera');return true}
+   if(isW(t,W_RUN)){any?run('huir'):vExit();return true}if(any&&isW(t,W_CAP)){run('esfera');return true}
    if(isW(t,W_EVA)){run('esquiva');return true}if(isW(t,W_DEF)){run('escudo');return true}if(isW(t,W_CHG)){run('carga');return true}
    for(const h of hs){const m=act(B.sides[h]);const mk=m&&match(t,movesOf(m).map(x=>[x,...MOVES[x].al]));if(mk){rtCmd(who??h,'move',mk);return true}}
    if(isW(t,[...W_ATK,'super',...Object.keys(TYPES)])){run('atacar');return true}return false};
@@ -2306,17 +2371,15 @@ function rtInput(){
  if(B.rtLB)Body.listeners.delete(B.rtLB);if(B.rtL)Cam.listeners.delete(B.rtL);if(B.rtK)removeEventListener('keydown',B.rtK);
  const hs=B.sides.map((s,i)=>i).filter(i=>B.sides[i].human);
  Voice.handler=rtVoice(hs);
- /* gestos: cada jugador con su color. Brazo rápido = atacar, brazos arriba = defender, paso a un lado o salto = esquivar */
+ /* con el cuerpo solo se esquiva (paso a un lado o salto). Atacar y defender van con la voz: si no, los niños atacan sin querer al moverse */
  const gs={};B.rtLB=()=>{const now=performance.now();hs.forEach(i=>{const s=B.sides[i];const tr=Body.trackOf(s.slot);if(!tr)return;const g=gs[i]||(gs[i]={base:G.base(tr),bt:now,t:0,up:0});if(!g.base||now-g.bt>2500){g.base=G.base(tr);g.bt=now}
   if(now<g.t)return;const sh=G.shift(tr,g.base);
   if(Math.abs(sh.dx)>.7/SET.sens||G.lift(tr)>.4/SET.sens){rtCmd(i,'esquiva');g.t=now+700;g.base=null;return}
-  g.up=G.armsUp(tr)?g.up+1:0;if(g.up>=3){rtCmd(i,'escudo');g.t=now+700;g.up=0;return}
-  if(G.speed(tr)>6/SET.sens){rtCmd(i,'atacar');g.t=now+330}
   })};
  if(Body.on)Body.listeners.add(B.rtLB);
- /* cámara sencilla, 1 jugador: moverse mucho = esquivar si avisan, atacar si no */
+ /* cámara sencilla, 1 jugador: moverse mucho cuando avisan = esquivar */
  let ct=0;B.rtL=c=>{if(hs.length!==1||(Body.on&&Body.trackOf(B.sides[hs[0]].slot)))return;const now=performance.now();if(now<ct)return;
-  if(B.threat===hs[0]&&c.m>.14/SET.sens){rtCmd(hs[0],'esquiva');ct=now+500}else if(B.threat!==hs[0]&&c.m>.11/SET.sens){rtCmd(hs[0],'atacar');ct=now+380}};Cam.listeners.add(B.rtL);
+  if(B.threat===hs[0]&&c.m>.14/SET.sens){rtCmd(hs[0],'esquiva');ct=now+500}};Cam.listeners.add(B.rtL);
  /* teclado: Espacio/Intro atacar, flecha arriba defender, flechas a los lados esquivar, C cargar */
  B.rtK=e=>{if(e.target&&e.target.tagName==='INPUT'||!$('#prompt').hidden||$('#vq'))return;const i=hs[0];if(i==null)return;const k={' ':'atacar',Enter:'atacar',ArrowUp:'escudo',ArrowLeft:'esquiva',ArrowRight:'esquiva',ArrowDown:'esquiva',c:'carga',C:'carga'}[e.key];if(k){e.preventDefault();rtCmd(i,k)}};
  addEventListener('keydown',B.rtK);
@@ -2401,7 +2464,7 @@ async function rtLoop(){
  sides.forEach(s=>rtReset(s,true));
  const pqWas=PQLOCK;PQLOCK=true;rtBars();rtHud();rtInput();
  const hs=sides.map((s,i)=>i).filter(i=>sides[i].human);
- bigTxt('¡A LUCHAR!','ok');if(hs.length){msg('¡Ataca sin parar! Llena la barra para el súper');if(!RTINTRO){RTINTRO=true;say(hs.length>1?'¡A luchar! Atacad muchas veces. Si os atacan, ¡apartaos!':'¡A luchar! Ataca muchas veces. Si te atacan, ¡apártate!').catch(()=>{})}}
+ bigTxt('¡A LUCHAR!','ok');if(hs.length){msg(Voice.on?'¡Di «ataca» muchas veces! Llena la barra para el súper':'¡Ataca sin parar! Llena la barra para el súper');if(!RTINTRO){RTINTRO=true;await say('¡Decid ataca muchas veces! ¡Si os atacan, apartaos!',true)}}
  if(B.d3)S3.fight();
  let last=performance.now(),hint=0;
  try{
@@ -2415,7 +2478,7 @@ async function rtLoop(){
    const ws=sides.findIndex(s=>s.wild&&!s.out);
    if(ws>=0&&!sides[ws].busy){const w=act(sides[ws]),hc=hs.find(i=>sides[i].canCatch&&!sides[i].out&&!sides[i].busy);
     if(hc!=null&&w.hp/maxHp(w)<.4&&now>(B.asked||0)&&!B.strong){B.paused=true;SFX.win();bigTxt('¡Está cansado!','ok');
-     msg(`¡${N(w)} está cansado! ¡Lanza la Magibola!`);say(`¡${N(w)} está cansado! ¡Lanza la Magibola!`).catch(()=>{});
+     msg(`¡${N(w)} está cansado! ¡Lanza la Magibola!`);say(`¡Lanza la Magibola!`,true).catch(()=>{});
      const hk=hs.filter(i=>sides[i].canCatch&&!sides[i].out),c=hk[(B.turnC=(B.turnC||0)+1)%hk.length]??hc,s=sides[c];
      const r=await gesture('throw',{title:'¡Lánzale la Magibola!',sub:'Haz como que lanzas una pelota con fuerza',player:s.slot,name:s.name,top:B.d3,alt:'Seguir luchando',voice:[['x',...W_CAP,'adelante','ya']]});
      if(r.ok){await capture(c,ws,true);if(B.end)return B.end}
@@ -2424,8 +2487,8 @@ async function rtLoop(){
     if(s.human){
      s.atb=Math.min(1,s.atb+.025*dt);
      if(!s.want&&s.queue>0){s.queue--;s.want={k:'move',t:now}}
-     /* a los peques se les ayuda: si se quedan parados, su Terramon ataca solo */
-     if(!s.want&&rtPeque()&&now-s.lastAct>2800){s.want={k:'move',t:now,auto:1};if(hint<2&&now-(s.hintAt||0)>9000){s.hintAt=now;hint++;say(`¡Venga, ${s.name}, tú puedes!`).catch(()=>{})}}
+     /* nadie ataca solo: si se quedan parados, se les recuerda por escrito qué decir */
+     if(now-Math.max(s.lastAct,s.hintAt||0)>5000){s.hintAt=now;msg(Voice.on?`${s.name}: ¡di «ataca»!`:`${s.name}: ¡pulsa Atacar!`)}
      const w=s.want;if(!w)continue;if(now-w.t>1000){s.want=null;continue}if(now<s.cd)continue;
      if(w.k==='esfera'){s.want=null;const wi=targets(i)[0];if(wi==null||sides[wi].busy)continue;B.paused=true;try{await capture(i,wi,false)}finally{B.paused=false}s.lastAct=performance.now();if(B.end)return B.end;rtInput();last=performance.now();break}
      const tg=targets(i).filter(x=>!sides[x].busy&&!sides[x].hidden);if(!tg.length)continue;s.want=null;
@@ -3362,7 +3425,7 @@ function rumble(m,ms){try{for(const g of navigator.getGamepads?navigator.getGame
  function press(){ensure();if(!foc)return;if(foc.tagName==='INPUT'||foc.tagName==='SELECT'){foc.focus();return}
   if(foc.tagName==='LABEL'){const i=foc.querySelector('input');if(i)i.click();return}
   if(foc instanceof SVGElement)foc.dispatchEvent(new MouseEvent('click',{bubbles:true}));else foc.click()}
- function back(){const p=$('#prompt');if(!p.hidden)return;const b=[...document.querySelectorAll('#screen button')].filter(vis).find(e=>/^(Volver|Cancelar|Ahora no|Menú)/i.test(e.textContent.trim()));if(b)b.click();else if(!B||!$('#arena'))go(title)}
+ function back(){const p=$('#prompt');if(!p.hidden)return;const b=[...document.querySelectorAll('#screen button')].filter(vis).find(e=>/^(Volver|Cancelar|Ahora no|Menú)/i.test(e.textContent.trim()));if(b)b.click();else vExit()}
  function loop(){requestAnimationFrame(loop);const gs=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];if(!gs.length)return;
   if(!on){on=true;toast('¡Mando conectado! Cruceta para moverte, A para aceptar.')}
   if(PQLOCK)return;
@@ -3380,7 +3443,7 @@ function rumble(m,ms){try{for(const g of navigator.getGamepads?navigator.getGame
 }
 
 /* ============ barra superior ============ */
-$('#home').onclick=()=>go(title);
+$('#home').onclick=()=>inGame()?vExit():go(title);backInit();
 $('#bMic').onclick=()=>Voice.on?Voice.stop():Voice.start();
 $('#bOpt').onclick=e=>{e.stopPropagation();const o=$('#bar').classList.toggle('open');$('#bOpt').setAttribute('aria-expanded',o)};
 addEventListener('pointerdown',e=>{if(!e.target.closest('#bar'))$('#bar').classList.remove('open')});
