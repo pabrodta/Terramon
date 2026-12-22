@@ -2675,7 +2675,8 @@ async function rtClash(si,ti,ka,kb){
 
 S3.setMon0=S3.setMon;
 /* ============ escultor de criaturas: volúmenes suaves (SDF) -> malla, cara dibujada encima, llama viva ============ */
-const SC=(()=>{
+/* se prepara la primera vez que hace falta: three.js puede llegar después que el juego, o no llegar */
+const SCF=()=>{
 const T=THREE,hyp=Math.hypot,mx=Math.max,mn=Math.min;
 const sm=(a,b,k)=>{const h=mx(k-Math.abs(a-b),0)/k;return mn(a,b)-h*h*k*.25};
 const smx=(a,b,k)=>-sm(-a,-b,k);
@@ -3043,7 +3044,8 @@ def('escarchon',290,535,k=>{const {e,c,u,p,poly,xt}=k;const b1=lin('#7fc8e8'),b2
  {on:'tail',piv:[0,465,-60],s:.045,f:u(1,xt([60,455,-95],[62,415,-105],14,.7),xt([110,455,-115],[116,418,-122],12,.7),xt([155,445,-125],[158,412,-130],10,.7)),col:ic}]}});
 
 function make(id,q=1){QS=q;if(!M[id])return null;const m=M[id]();m.G.updateMatrixWorld(true);const u=m.upd;m.upd=(t,st,a)=>{u(t,a||0);m.set(st||((t+m.h)%3.7<.13?'blink':'ok'))};return m}
-return {make,ids:Object.keys(M),lin}})();
+return {make,ids:Object.keys(M),lin}};
+const SC={g(){return this._||(this._=SCF())},make(...a){return this.g().make(...a)},lin(c){return this.g().lin(c)},get ids(){return this.g().ids}};
 
 /* Magibola abierta (dibujos de Gemini) */
 const OPENT={};
